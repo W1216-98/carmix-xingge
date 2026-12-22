@@ -1,0 +1,38 @@
+name: Build CarMix XingGe IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=(/Applications/Xcode*.app)
+          newest=$(printf '%s\n' "${apps[@]}" | sort -V | tail -1)
+          sudo xcode-select -s "$newest/Contents/Developer"
+          xcodebuild -version
+
+      - name: Build and package unsigned IPA
+        env:
+          BUNDLE_ID: com.carmix.xingge
+          MARKETING_VERSION: 0.9.10
+          CURRENT_PROJECT_VERSION: 34
+        run: ./scripts/package_ipa.sh
+
+      - name: Show result
+        run: ls -lh build/ && shasum -a 256 build/*.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarMix-XingGe-unsigned
+          path: build/*.ipa
+          retention-days: 30
